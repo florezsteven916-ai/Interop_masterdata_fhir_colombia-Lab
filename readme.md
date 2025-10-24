@@ -1,154 +1,214 @@
-Laboratorio de Historia Clínica Interoperable (HL7 FHIR R4, PostgreSQL, Docker)
-Objetivo
-Desplegar un entorno reproducible que integra:
-Base de datos relacional (PostgreSQL) para datos maestros.
-Servidor HAPI FHIR (R4) para publicar recursos clínicos.
-Scripts de validación de calidad de datos y reportes.
+# 🧪 Laboratorio de Historia Clínica Interoperable (HL7 FHIR R4 + PostgreSQL + Docker)
 
-Evidenciar el flujo completo: carga de datos, publicación FHIR, consultas, validación y verificación.
-Arquitectura y componentes
-PostgreSQL: almacenamiento de maestros y vistas de análisis.
-HAPI FHIR Server (R4): endpoint REST para recursos FHIR.
-Contenedor Python: validación/calidad de datos y generación de reporte HTML.
-Opcional: dbt para pruebas de integridad y reglas de negocio.
-Estructura de la carpeta raíz (sugerida)
-docker-compose.yml
-.env
-sql/
-init.sql (esquema/tablas)
-seed.sql (datos de ejemplo)
-views.sql (vistas analíticas)
+## 📘 Objetivo
+Desplegar un entorno reproducible para experimentación y pruebas con interoperabilidad clínica, integrando:
 
-fhir/
-patient-123.json
-encounter-enc1.json
-condition-hta-1.json
-medicationstatement-1.json
-observation-vitals-1.json
+- **PostgreSQL**: almacenamiento de datos maestros y vistas analíticas.  
+- **Servidor HAPI FHIR (R4)**: publicación de recursos clínicos vía REST API.  
+- **Contenedor Python**: validación y control de calidad de datos, generación de informes HTML.  
+- *(Opcional)* **dbt**: pruebas de integridad y validación de reglas de negocio.
 
-scripts/
-publish_fhir.sh
-publish_fhir.ps1
-verify_fhir.sh
+El laboratorio permite evidenciar el flujo completo:
+> **Carga de datos → Publicación FHIR → Consultas → Validación → Verificación**
 
-validation/
-validate.py
-config.yaml
-output/report.html
+---
 
-dbt/ (opcional)
-dbt_project.yml
-models/
-tests/
+## 🧩 Arquitectura y Componentes
 
-README.md
-Requisitos
-Docker y Docker Compose
-curl o PowerShell
-Python 3.10+ (si ejecutas validación fuera del contenedor)
-Acceso a puertos: 8080 (HAPI FHIR), 5432 (PostgreSQL)
-Variables de entorno (.env)
+| Componente | Descripción |
+|-------------|-------------|
+| **PostgreSQL** | Base de datos relacional para maestros, staging y vistas analíticas |
+| **HAPI FHIR Server (R4)** | Servidor FHIR que expone endpoints RESTful para recursos clínicos |
+| **Python (contenedor)** | Scripts de validación de calidad de datos y generación de reportes HTML |
+| **dbt (opcional)** | Validación adicional de modelos y reglas de negocio |
+
+---
+
+## 📂 Estructura de Carpetas (Sugerida)
+
+.
+├── docker-compose.yml
+├── .env
+├── sql/
+│ ├── init.sql # Definición de esquema y tablas
+│ ├── seed.sql # Carga de datos de ejemplo
+│ └── views.sql # Vistas analíticas (ejemplo HTA + medicación)
+│
+├── fhir/
+│ ├── patient-123.json
+│ ├── encounter-enc1.json
+│ ├── condition-hta-1.json
+│ ├── medicationstatement-1.json
+│ └── observation-vitals-1.json
+│
+├── scripts/
+│ ├── publicar_fhir.sh
+│ ├── publicar_fhir.ps1
+│ └── verificar_fhir.sh
+│
+├── validation/
+│ ├── validate.py
+│ ├── config.yaml
+│ └── output/
+│ └── report.html
+│
+├── dbt/ (opcional)
+│ ├── dbt_project.yml
+│ ├── models/
+│ └── tests/
+│
+└── README.md
+
+yaml
+Copiar código
+
+---
+
+## ⚙️ Requisitos
+
+- **Docker** y **Docker Compose**
+- **curl** o **PowerShell**
+- **Python 3.10+** *(solo si ejecutas validación fuera del contenedor)*
+- Acceso a puertos:
+  - `8080` → HAPI FHIR Server  
+  - `5432` → PostgreSQL
+
+---
+
+## 🔐 Variables de Entorno (`.env`)
+
+```bash
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 POSTGRES_DB=ehr
 FHIR_BASE_URL=http://localhost:8080/fhir
-Inicio rápido
+🚀 Inicio Rápido
+Clonar o copiar el repositorio:
 
-Clonar/copiar la carpeta y situarte en la raíz.
+bash
+Copiar código
+git clone https://github.com/tuusuario/lab-hce-fhir.git
+cd lab-hce-fhir
+Crear archivo .env con las variables anteriores.
 
-Crear .env con las variables anteriores.
+Levantar los servicios:
 
-Levantar servicios:
+bash
+Copiar código
 docker compose up -d
+Verificar salud del entorno:
 
+FHIR UI → http://localhost:8080
 
-Verificar salud:
-FHIR UI: http://localhost:8080
-PostgreSQL: psql -h localhost -p 5432 -U postgres -d ehr
+PostgreSQL →
 
-Inicialización de base de datos
-Ejecutar scripts:
+bash
+Copiar código
+psql -h localhost -p 5432 -U postgres -d ehr
+🧱 Inicialización de Base de Datos
+Ejecutar los scripts dentro del contenedor PostgreSQL:
+
+bash
+Copiar código
 docker exec -i <postgres_container> psql -U postgres -d ehr -f /sql/init.sql
 docker exec -i <postgres_container> psql -U postgres -d ehr -f /sql/seed.sql
-
 Verificar:
-psql> SELECT COUNT(*) FROM patients;
-psql> SELECT COUNT(*) FROM conditions;
 
-Vista de pacientes hipertensión y medicamentos activos (ejemplo en sql/views.sql)
+sql
+Copiar código
+SELECT COUNT(*) FROM pacientes;
+SELECT COUNT(*) FROM condiciones;
+🧮 Ejemplo de Vista Analítica
+sql/views.sql
 
+sql
+Copiar código
 CREATE VIEW vw_pacientes_hta_meds_activos AS
-SELECT p.patient_id, p.full_name, c.code AS condition_code, c.clinical_status,
-m.medication_code, m.status AS med_status
-FROM conditions c
-JOIN patients p ON p.patient_id = c.patient_id
-LEFT JOIN medication_statements m
-ON m.patient_id = p.patient_id AND m.status = 'active'
-WHERE c.code IN ('I10','I11','I12','I13','I15')
-AND c.clinical_status = 'active';
-
-
+SELECT
+  p.id_paciente,
+  p.nombre_completo,
+  c.codigo AS codigo_condicion,
+  c.estado_clinico,
+  m.codigo_medicamento,
+  m.estado AS estado_medicamento
+FROM condiciones c
+JOIN pacientes p ON p.id_paciente = c.id_paciente
+LEFT JOIN estados_medicamento m ON m.id_paciente = p.id_paciente AND m.estado = 'activo'
+WHERE c.codigo IN ('I10','I11','I12','I13','I15')
+  AND c.estado_clinico = 'activo';
 Consultar:
 
-psql> SELECT * FROM vw_pacientes_hta_meds_activos;
+sql
+Copiar código
+SELECT * FROM vw_pacientes_hta_meds_activos;
+🌐 Publicación de Recursos FHIR
+Orden recomendado:
 
-Publicación de recursos FHIR
-Orden recomendado
+Patient (123)
 
-Patient (ID fijo: 123)
+Encounter (enc1)
 
-Encounter (referencia a Patient/123)
+Condition (hta-1)
 
-Condition (HTA) (referencia a Patient/123)
+MedicationStatement (ms-1)
 
-MedicationStatement (referencia a Patient/123)
+Observation (obs-v1)
 
-Observation (signos vitales) (referencia a Patient/123)
+Con curl
+bash
+Copiar código
+curl -X PUT -H "Content-Type: application/fhir+json" \
+     --data @fhir/patient-123.json \
+     http://localhost:8080/fhir/Patient/123
+(Repetir para Encounter, Condition, MedicationStatement, Observation)
 
-Con curl (PUT para IDs fijos)
-Patient:
-curl -X PUT -H "Content-Type: application/fhir+json" --data @fhir/patient-123.json http://localhost:8080/fhir/Patient/123
-
-Encounter:
-curl -X PUT -H "Content-Type: application/fhir+json" --data @fhir/encounter-enc1.json http://localhost:8080/fhir/Encounter/enc1
-
-Condition:
-curl -X PUT -H "Content-Type: application/fhir+json" --data @fhir/condition-hta-1.json http://localhost:8080/fhir/Condition/hta-1
-
-MedicationStatement:
-curl -X PUT -H "Content-Type: application/fhir+json" --data @fhir/medicationstatement-1.json http://localhost:8080/fhir/MedicationStatement/ms-1
-
-Observation:
-curl -X PUT -H "Content-Type: application/fhir+json" --data @fhir/observation-vitals-1.json http://localhost:8080/fhir/Observation/obs-v1
-
-Con PowerShell (Invoke-WebRequest)
-Invoke-WebRequest -Method Put -Uri "$env:FHIR_BASE_URL/Patient/123" -ContentType "application/fhir+json" -InFile "fhir/patient-123.json"
-Repetir para Encounter, Condition, MedicationStatement y Observation cambiando el recurso y archivo.
-Verificación FHIR
-Paciente:
+Con PowerShell
+powershell
+Copiar código
+Invoke-WebRequest -Method Put -Uri "$env:FHIR_BASE_URL/Patient/123" `
+  -ContentType "application/fhir+json" -InFile "fhir/patient-123.json"
+🔎 Verificación de Recursos FHIR
+bash
+Copiar código
+# Paciente
 curl http://localhost:8080/fhir/Patient/123
 
-Encounter por paciente:
+# Encuentros por paciente
 curl "http://localhost:8080/fhir/Encounter?patient=Patient/123"
 
-Condition HTA:
+# Condición HTA
 curl "http://localhost:8080/fhir/Condition?patient=Patient/123&code=I10"
 
-Meds activos:
+# Medicamentos activos
 curl "http://localhost:8080/fhir/MedicationStatement?patient=Patient/123&status=active"
 
-Observation:
+# Observaciones
 curl "http://localhost:8080/fhir/Observation?patient=Patient/123"
 
-Exportar todo (Bundle):
-curl http://localhost:8080/fhir/Patient/123/$everything
+# Exportar todo (Bundle)
+curl http://localhost:8080/fhir/Patient/123/\$everything
 
-Historial de cambios:
+# Historial de cambios
 curl http://localhost:8080/fhir/Patient/123/_history
-
-Validación y calidad de datos
+✅ Validación y Calidad de Datos
 Desde el contenedor Python:
-docker exec -it <python_container> python /validation/validate.py --config /validation/config.yaml --out /validation/output/report.html
 
-Abrir validation/output/report.html para evidencias.
-Sugerido: reglas de completitud, unicidad, dominios válidos (códigos CIE-10), fechas válidas.
+bash
+Copiar código
+docker exec -it <python_container> python /validation/validate.py \
+  --config /validation/config.yaml \
+  --out /validation/output/report.html
+Luego abrir:
+
+bash
+Copiar código
+validation/output/report.html
+Sugerencias de validación:
+
+Completitud de campos obligatorios.
+
+Unicidad de identificadores.
+
+Códigos válidos (CIE-10, LOINC, etc.).
+
+Fechas coherentes y formatos correctos.
